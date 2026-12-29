@@ -1,0 +1,21 @@
+<section class="page-head">
+  <div class="st-container">
+    <span class="st-eyebrow st-eyebrow--light">{{ i18n.t("home.library") }}</span>
+    <h1 class="page-head__title">{{ i18n.t("studies.title") }}</h1>
+    <p class="page-head__intro">{{ i18n.t("studies.intro") }}</p>
+  </div>
+</section>
+
+<section class="st-container studies-body">
+  @switch (state) {
+    @case ("loading") {
+      <ngx-skeleton-loader count="6" [theme]="{ 'border-radius': '14px', height: '150px' }"></ngx-skeleton-loader>
+    }
+    @case ("error") {
+      <p class="studies-error" role="alert">{{ i18n.t("study.loadError") }}</p>
+    }
+    @default {
+      <app-study-library [studies]="studies" [searchable]="true"></app-study-library>
+    }
+  }
+</section>

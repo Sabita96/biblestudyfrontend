@@ -1,0 +1,45 @@
+<main class="admin admin--narrow">
+  <div class="admin-card">
+    <img
+      class="admin-logo"
+      src="./assets/img/logo/spiritual-truth-logo.png"
+      alt="Spiritual Truth Bible Study"
+    />
+    <h1 class="admin-title">Admin login</h1>
+
+    @if (!admin.isConfigured) {
+      <p class="admin-alert" role="alert">
+        This site is not connected to the backend yet. Set
+        <code>backendUrl</code> in the environment file.
+      </p>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <label class="admin-field">
+          <span>Email</span>
+          <input type="email" formControlName="email" autocomplete="username" />
+        </label>
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <p class="admin-error">Enter a valid email.</p>
+        }
+        <label class="admin-field">
+          <span>Password</span>
+          <input
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+        </label>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <p class="admin-error">Enter your password.</p>
+        }
+        @if (error) {
+          <p class="admin-alert" role="alert">{{ error }}</p>
+        }
+        <button type="submit" class="admin-btn admin-btn--block" [disabled]="isSubmitting">
+          {{ isSubmitting ? "Logging in..." : "Log in" }}
+        </button>
+      </form>
+    }
+    <a class="admin-link" routerLink="/">Back to website</a>
+  </div>
+</main>

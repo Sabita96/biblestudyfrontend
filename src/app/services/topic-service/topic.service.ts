@@ -1,5 +1,8 @@
 import { Injectable } from "@angular/core";
-import { map } from "rxjs/operators";
+import { HttpClient } from "@angular/common/http";
+import { Observable, of } from "rxjs";
+import { catchError, map, switchMap, timeout } from "rxjs/operators";
+import { SharedEnvironment } from "environments/environment";
 import { ApiService } from "../api-service/api.service";
 @Injectable({
   providedIn: "root",
@@ -7,15 +10,25 @@ import { ApiService } from "../api-service/api.service";
 export class TopicService {
   topics: any = [];
 
-  constructor(private apiService: ApiService) {}
+  constructor(private apiService: ApiService, private http: HttpClient) {}
 
-  getTopics() {
-    // return this.apiService.get("topic", null).pipe(
-    //   map((res: any) => {
-    //     // return [{}];
-    //     return res.data;
-    //   })
-    // );
+  /** Topics from the backend, or the bundled copy if it is off, down or empty. */
+  getTopics(): Observable<any> {
+    if (!SharedEnvironment.backendUrl) return this.getBundledTopics();
+    return this.http.get<any>(`${SharedEnvironment.backendUrl}topic`).pipe(
+      timeout(8000),
+      map((res) => res?.data),
+      catchError((err) => {
+        console.warn("Backend unavailable, showing the bundled topics", err);
+        return of(null);
+      }),
+      switchMap((topics) =>
+        topics?.length ? of(topics) : this.getBundledTopics()
+      )
+    );
+  }
+
+  private getBundledTopics(): Observable<any> {
     return this.apiService.get("/json/topics.json", null).pipe(
       map((res: any) => {
         return res.data;
@@ -69,17 +82,8 @@ export class TopicService {
   //   return true;
   // }
   getTopicById(id) {
-    // return this.apiService.get("topic/" + id, null).pipe(
-    //   map((res: any) => {
-    //     return res.data;
-    //   })
-    // );
-    return this.apiService.get("/json/topics.json", null).pipe(
-      map((res: any) => {
-        return res.data.filter((ele) => {
-          return ele._id === id;
-        })[0];
-      })
+    return this.getTopics().pipe(
+      map((topics) => topics.find((topic) => topic._id === id))
     );
   }
 

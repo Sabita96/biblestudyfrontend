@@ -1,0 +1,101 @@
+<main class="admin">
+  <a class="admin-link" routerLink="/admin">&larr; All topics</a>
+  <h1 class="admin-title">{{ topicId ? "Edit topic" : "Add topic" }}</h1>
+
+  @if (isLoading) {
+    <p>Loading topic...</p>
+  } @else {
+    <form (ngSubmit)="save()" novalidate>
+      <section class="admin-card" [formGroup]="details">
+        <label class="admin-field">
+          <span>Topic name *</span>
+          <input type="text" formControlName="name" placeholder="தமிழ் பெயர் / English name" />
+        </label>
+        @if (details.controls.name.touched && details.controls.name.invalid) {
+          <p class="admin-error">Enter a topic name.</p>
+        }
+        <label class="admin-field">
+          <span>Description *</span>
+          <textarea rows="5" formControlName="description"></textarea>
+        </label>
+        @if (details.controls.description.touched && details.controls.description.invalid) {
+          <p class="admin-error">Enter a description.</p>
+        }
+      </section>
+
+      <h2 class="admin-subtitle">Subtopics ({{ parts.length }})</h2>
+      @for (part of parts.controls; track part; let i = $index) {
+        <section class="admin-card" [formGroup]="part">
+          <div class="admin-row">
+            <button
+              type="button"
+              class="admin-part-toggle"
+              [attr.aria-expanded]="openParts.has(part)"
+              (click)="togglePart(part)"
+            >
+              <span aria-hidden="true">{{ openParts.has(part) ? "−" : "+" }}</span>
+              {{ i + 1 }}. {{ part.value.name || "New subtopic" }}
+            </button>
+            @if (!part.value._id) {
+              <button type="button" class="admin-link" [disabled]="isSaving" (click)="removePart(i)">Remove</button>
+            }
+          </div>
+          @if (openParts.has(part)) {
+            <label class="admin-field">
+              <span>Subtopic name *</span>
+              <input type="text" formControlName="name" />
+            </label>
+            @if (part.controls.name.touched && part.controls.name.invalid) {
+              <p class="admin-error">Enter a subtopic name.</p>
+            }
+            <label class="admin-field">
+              <span>Description</span>
+              <textarea rows="4" formControlName="description"></textarea>
+            </label>
+            <label class="admin-field">
+              <span>YouTube link</span>
+              <input type="url" formControlName="youtubeLink" placeholder="https://www.youtube.com/watch?v=..." />
+            </label>
+            @if (part.controls.youtubeLink.touched && part.controls.youtubeLink.invalid) {
+              <p class="admin-error">This is not a YouTube video link.</p>
+            }
+            <div class="admin-columns">
+              <div>
+                <label class="admin-field">
+                  <span>Tamil notes link (PDF)</span>
+                  <input type="url" formControlName="notesTamil" placeholder="https://..." />
+                </label>
+                @if (part.controls.notesTamil.touched && part.controls.notesTamil.invalid) {
+                  <p class="admin-error">The link must start with http:// or https://</p>
+                }
+              </div>
+              <div>
+                <label class="admin-field">
+                  <span>English notes link (PDF)</span>
+                  <input type="url" formControlName="notesEnglish" placeholder="https://..." />
+                </label>
+                @if (part.controls.notesEnglish.touched && part.controls.notesEnglish.invalid) {
+                  <p class="admin-error">The link must start with http:// or https://</p>
+                }
+              </div>
+            </div>
+          }
+        </section>
+      }
+
+      <button type="button" class="admin-btn admin-btn--ghost" [disabled]="isSaving || details.disabled" (click)="addPart()">
+        + Add subtopic
+      </button>
+
+      @if (error) {
+        <p class="admin-alert" role="alert">{{ error }}</p>
+      }
+      <div class="admin-footer">
+        <button type="submit" class="admin-btn" [disabled]="isSaving || details.disabled">
+          {{ isSaving ? "Saving..." : "Save topic" }}
+        </button>
+        <a class="admin-link" routerLink="/admin">Cancel</a>
+      </div>
+    </form>
+  }
+</main>

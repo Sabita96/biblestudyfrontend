@@ -1,6 +1,7 @@
 import { Component, ElementRef, Input, NgZone, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { NgbdModalContent } from "app/components/modal/modal.component";
+import { useFallbackImage } from "app/shared/image-fallback";
 
 
 @Component({
@@ -21,6 +22,7 @@ export class SliderComponent implements OnInit, OnDestroy {
   cardWidth: string;
   containerWidth: number;
   selectedTopic;
+  readonly useFallbackImage = useFallbackImage;
 
   @Input() subTopics: any;
 

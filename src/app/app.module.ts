@@ -27,6 +27,12 @@ import { SpiritualThoughtsComponent } from "./components/spiritual-thoughts/spir
 import { NgxUiLoaderModule, NgxUiLoaderConfig, SPINNER } from "ngx-ui-loader";
 import { EmailVerificationComponent } from './email-verification/email-verification.component';
 import { SliderComponent } from './components/slider/slider.component';
+import { LiveStreamComponent } from './components/live-stream/live-stream.component';
+import { AdminLoginComponent } from "./admin/login/login.component";
+import { AdminTopicListComponent } from "./admin/topic-list/topic-list.component";
+import { AdminTopicFormComponent } from "./admin/topic-form/topic-form.component";
+import { StudiesComponent } from "./components/studies/studies.component";
+import { StudyLibraryComponent } from "./components/study-library/study-library.component";
 
 const ngxUiLoaderConfig: NgxUiLoaderConfig = {
   // bgsColor: 'red',
@@ -60,6 +66,12 @@ const ngxUiLoaderConfig: NgxUiLoaderConfig = {
         EmailVerificationComponent,
         SliderComponent,
         ToastContainerComponent,
+        LiveStreamComponent,
+        AdminLoginComponent,
+        AdminTopicListComponent,
+        AdminTopicFormComponent,
+        StudiesComponent,
+        StudyLibraryComponent,
         // CreateTopicComponent,
         // LoaderNgxComponent,
     ],

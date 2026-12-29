@@ -1,0 +1,51 @@
+<div class="library">
+  <div class="library__tools">
+    <div class="library__filters" role="group" [attr.aria-label]="i18n.t('home.browse')">
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="selected === 'all'"
+        [attr.aria-pressed]="selected === 'all'"
+        (click)="selected = 'all'"
+      >
+        {{ i18n.t("series.all") }} · {{ count("all") }}
+      </button>
+      @for (s of series; track s.key) {
+        <button
+          type="button"
+          class="chip"
+          [class.chip--on]="selected === s.key"
+          [attr.aria-pressed]="selected === s.key"
+          (click)="selected = s.key"
+        >
+          {{ i18n.t("series." + s.key) }} · {{ count(s.key) }}
+        </button>
+      }
+    </div>
+    @if (searchable) {
+      <label class="library__search">
+        <span class="visually-hidden">{{ i18n.t("studies.search") }}</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+        <input type="search" [value]="query" (input)="onSearch($event)" [placeholder]="i18n.t('studies.search')" />
+      </label>
+    }
+  </div>
+
+  <div class="library__grid">
+    @for (study of filtered; track study.id) {
+      <a class="study-card" [routerLink]="['/studies', study.id]" [style.border-top-color]="study.color">
+        <span class="study-card__series">{{ i18n.t("series." + study.series) }}</span>
+        <span class="study-card__ta" lang="ta">{{ study.ta }}</span>
+        <span class="study-card__en">{{ study.en }}</span>
+        <span class="study-card__meta">
+          {{ i18n.t("common.parts", { n: study.parts.length }) }}
+          @if (watched(study) > 0) {
+            · {{ i18n.t("common.watchedOf", { done: watched(study), total: study.parts.length }) }}
+          }
+        </span>
+      </a>
+    } @empty {
+      <p class="library__empty">{{ i18n.t("studies.none") }}</p>
+    }
+  </div>
+</div>

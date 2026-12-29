@@ -1,424 +1,146 @@
-<!-- <app-loader *ngIf="isLoading">{{ isLoading }}</app-loader> -->
+<app-live-stream></app-live-stream>
 
-@if (!isLoading) {
-  <section class="featured-hero">
-    <div class="featured-hero__inner">
-      <div class="featured-hero__text">
-        <div class="eyebrow-row">
-          <span class="eyebrow-rule" aria-hidden="true"></span>
-          <span class="eyebrow eyebrow--light">This Week</span>
-        </div>
-        <h1 class="featured-hero__title">{{ featuredTopic.name }}</h1>
-        <p class="featured-hero__intro">
-          {{
-          featuredTopic.description.length > 260
-          ? featuredTopic.description.slice(0, 260) + "..."
-          : featuredTopic.description
-          }}
-        </p>
-        <div class="featured-hero__meta">
-          <span>{{ featuredTopic.subTopics.length }} parts</span>
-          <span aria-hidden="true">&middot;</span>
-          <span>Video &amp; Notes</span>
-        </div>
-        <div class="featured-hero__actions">
-          <a
-            class="btn-solid-arrow"
-            [routerLink]="['/topic-detail', featuredTopic._id]"
-            >
-            Begin Study
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-          </a>
+<header class="hero">
+  <div class="st-container hero__inner">
+    @if (state === "loading") {
+      <div class="hero__text">
+        <ngx-skeleton-loader count="3" [theme]="{ 'background-color': 'rgba(255,255,255,0.08)', height: '28px', 'border-radius': '8px' }"></ngx-skeleton-loader>
+      </div>
+    } @else if (featured) {
+      <div class="hero__text">
+        <span class="st-eyebrow st-eyebrow--light">{{ i18n.t("home.thisWeek") }}</span>
+        <h1 class="hero__title">{{ i18n.pick(featured) }}</h1>
+        @if (intro(featured)) {
+          <p class="hero__intro" lang="ta">{{ intro(featured) }}</p>
+        }
+        <div class="hero__actions">
+          <a class="st-btn st-btn--gold" [routerLink]="['/studies', featured.id, 1]">{{ i18n.t("home.begin") }}</a>
           <button
             type="button"
-            class="btn-ghost"
-            [class.is-active]="featuredSaved"
-            (click)="toggleFeaturedSave()"
-            >
-            <svg width="17" height="17" viewBox="0 0 24 24" [attr.fill]="featuredSaved ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>
-            {{ featuredSaved ? "Saved" : "Save for later" }}
+            class="hero__save"
+            [class.is-on]="isSaved(featured)"
+            [attr.aria-pressed]="isSaved(featured)"
+            (click)="toggleSaved(featured)"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" [attr.fill]="isSaved(featured) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>
+            {{ i18n.t(isSaved(featured) ? "home.saved" : "home.save") }}
           </button>
         </div>
+        <span class="hero__meta">{{ i18n.t("common.parts", { n: featured.parts.length }) }} · {{ i18n.t("common.videoNotes") }}</span>
       </div>
-      <figure class="featured-quote-card">
-        <div class="featured-quote-card__blob featured-quote-card__blob--a" aria-hidden="true"></div>
-        <div class="featured-quote-card__blob featured-quote-card__blob--b" aria-hidden="true"></div>
-        <div class="featured-quote-card__inner">
-          <span class="featured-quote-card__mark" aria-hidden="true">&ldquo;</span>
-          <blockquote class="featured-quote-card__verse">
-            You shall know the truth, and the truth shall set you free.
-          </blockquote>
-          <figcaption class="featured-quote-card__ref">
-            <span aria-hidden="true"></span>John 8:32
-          </figcaption>
-        </div>
-      </figure>
-    </div>
-  </section>
-
-  <section class="journey-bar">
-    <div class="journey-bar__inner">
-      <div class="journey-bar__progress">
-        <div class="journey-bar__progress-label">
-          <span>Your Journey</span>
-          <span>{{ demoCompletedCount }} of {{ topicsList.length }} completed</span>
-        </div>
-        <div class="journey-bar__track">
-          <div
-            class="journey-bar__fill"
-            [style.width.%]="(demoCompletedCount / topicsList.length) * 100"
-          ></div>
-        </div>
-      </div>
-      <div class="journey-bar__continue">
-        <span class="journey-bar__continue-label">Continue Reading</span>
-        <a class="arrow-link" [routerLink]="['/topic-detail', featuredTopic._id]">
-          {{ featuredTopic.name }}
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-        </a>
-      </div>
-      <a class="journey-bar__chip" href="#topics">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>
-        Browse All Topics
-      </a>
-    </div>
-  </section>
-
-  <section class="recent-topics">
-    <div class="container">
-      <div class="recent-topics__head">
-        <div>
-          <span class="eyebrow eyebrow--dark">New Every Week</span>
-          <h2 class="section-h2">Recent Studies</h2>
-        </div>
-        <a class="arrow-link arrow-link--dark" href="#topics">
-          View all {{ topicsList.length }} studies
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-        </a>
-      </div>
-      <div class="recent-topics__grid">
-        @for (topic of topicsList.slice(0, 6); track topic; let i = $index) {
-          <article class="recent-card" [style.border-top-color]="tileColor(i)">
-            <div class="recent-card__head">
-              <span class="recent-card__num" [style.color]="tileColor(i)">{{ i + 1 < 10 ? "0" + (i + 1) : i + 1 }}</span>
-              <button
-                type="button"
-                class="recent-card__save"
-                [class.is-saved]="isTopicSaved(topic)"
-                (click)="toggleSaveTopic(topic, $event)"
-                aria-label="Save for later"
-                >
-                <svg width="16" height="16" viewBox="0 0 24 24" [attr.fill]="isTopicSaved(topic) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>
-              </button>
-            </div>
-            <h3 class="recent-card__title">
-              <a [routerLink]="['/topic-detail', topic._id]">{{ topic.name }}</a>
-            </h3>
-            <p class="recent-card__quote">
-              &ldquo;{{
-              topic.description.length > 140
-              ? topic.description.slice(0, 140) + "..."
-              : topic.description
-              }}&rdquo;
-            </p>
-            <div class="recent-card__foot">
-              <span>{{ topic.subTopics.length }} parts</span>
-              <a class="arrow-link arrow-link--dark" [routerLink]="['/topic-detail', topic._id]">
-                Read
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-              </a>
-            </div>
-          </article>
+    } @else {
+      <div class="hero__text">
+        <h1 class="hero__title">Spiritual Truth Bible Study</h1>
+        @if (state === "error") {
+          <p class="hero__intro" role="alert">{{ i18n.t("study.loadError") }}</p>
         }
       </div>
+    }
+
+    @if (continueStudy; as cs) {
+      <a class="hero-card" [routerLink]="['/studies', cs.id, resumePart(cs)]">
+        <span class="st-eyebrow st-eyebrow--light">{{ i18n.t("home.continue") }}</span>
+        <span class="hero-card__title">{{ i18n.pick(cs) }}</span>
+        <span class="bar" role="progressbar" [attr.aria-valuenow]="percent(cs)" aria-valuemin="0" aria-valuemax="100">
+          <span class="bar__fill" [style.width.%]="percent(cs)"></span>
+        </span>
+        <span class="hero-card__meta">{{ i18n.t("common.watchedOf", { done: watched(cs), total: cs.parts.length }) }} · {{ i18n.t("home.savedHere") }}</span>
+        <span class="hero-card__cta">{{ i18n.t("home.resume", { n: resumePart(cs) }) }} →</span>
+      </a>
+    } @else {
+      <figure class="hero-card hero-card--verse">
+        <blockquote class="hero-card__verse">“{{ i18n.t("home.verse") }}”</blockquote>
+        <figcaption class="hero-card__meta">{{ i18n.t("home.verseRef") }}</figcaption>
+      </figure>
+    }
+  </div>
+</header>
+
+@if (revelation) {
+  <section class="st-container home-section">
+    <div class="home-section__head">
+      <div>
+        <span class="st-eyebrow">{{ i18n.t("home.videoSeries") }}</span>
+        <h2 class="st-h2">{{ i18n.pick(revelation) }}</h2>
+      </div>
+      <a class="st-link" [routerLink]="['/studies', revelation.id]">{{ i18n.t("home.allParts", { n: revelation.parts.length }) }} →</a>
+    </div>
+    <div class="series-row">
+      @for (p of revelationParts(); track p.id) {
+        <a class="part-tile" [routerLink]="['/studies', revelation.id, p.n]">
+          <span class="part-tile__media">
+            @if (p.img) {
+              <img [src]="p.img" [alt]="''" loading="lazy" (error)="useFallbackImage($event, thumbFallback(p))" />
+            }
+            <span class="part-tile__play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"></path></svg></span>
+            @if (progress.isPartCompleted(p.id)) {
+              <span class="part-tile__done">✓</span>
+            }
+          </span>
+          <span class="part-tile__label">{{ i18n.pick(p) }}</span>
+        </a>
+      }
     </div>
   </section>
 }
 
-<div class="main revelation-section">
-    <section class="pt-3">
-      <div class="container">
-        <div class="text-center" id="overview">
-          <h2 class="title move-up">Revelation Topics</h2>
-          <p class="revelation-subtitle">
-            Unveiling the prophetic visions of the Book of Revelation, one part
-            at a time
-          </p>
-        </div>
-        <div class="item">
-          @if (isLoading) {
-            <ngx-skeleton-loader
-              count="4"
-              [theme]="{ 'border-radius': '0', height: '150px' }"
-              >
-            </ngx-skeleton-loader>
-          }
-        </div>
-        @if (!isLoading) {
-          <!-- <div class="col-6">
-          <h3 class="mb-3">Revelation Topics</h3>
-        </div> -->
-        <!-- <div class="col-6 text-right"> -->
-        <!-- View All -->
-        <!-- <a
-        class="btn btn-primary mb-3 mr-1"
-        href="#carouselExampleIndicators2"
-        role="button"
-        data-slide="prev"
-        >
-        <i class="fa fa-arrow-left"></i>
-      </a>
-      <a
-        class="btn btn-primary mb-3"
-        href="#carouselExampleIndicators2"
-        role="button"
-        data-slide="next"
-        >
-        <i class="fa fa-arrow-right"></i>
-      </a> -->
-    <!-- </div> -->
-    <div class="row">
-      <app-slider [subTopics]="revTopic.subTopics"></app-slider>
+<section class="st-container home-section" id="topics">
+  <div class="home-section__head">
+    <div>
+      <span class="st-eyebrow">{{ i18n.t("home.library") }}</span>
+      <h2 class="st-h2">{{ i18n.t("home.browse") }}</h2>
     </div>
+    <a class="st-link" routerLink="/studies">{{ i18n.t("home.viewAll") }} →</a>
+  </div>
+  @if (state === "loading") {
+    <ngx-skeleton-loader count="3" [theme]="{ height: '150px', 'border-radius': '14px' }"></ngx-skeleton-loader>
+  } @else {
+    <app-study-library [studies]="studies"></app-study-library>
   }
-</div>
 </section>
-</div>
-<div class="main">
-  <div class="section landing-section" id="topics">
-    <div class="container">
-      <div class="text-center">
-        <h2 class="title move-up">Bible Study Topics</h2>
+
+<section class="band">
+  <div class="st-container band__inner">
+    <figure class="thought">
+      <span class="st-eyebrow st-eyebrow--light">{{ i18n.t("home.thought") }}</span>
+      <blockquote class="thought__text">“{{ i18n.t("home.verse") }}”</blockquote>
+      <figcaption class="thought__ref">
+        {{ i18n.t("home.verseRef") }} ·
+        <a routerLink="/spiritual-thoughts">{{ i18n.t("home.moreThoughts") }} →</a>
+      </figcaption>
+    </figure>
+
+    <form class="subscribe" (submit)="subscribe($event)" novalidate>
+      <h2 class="subscribe__title">{{ i18n.t("home.subTitle") }}</h2>
+      <p class="subscribe__body">{{ i18n.t("home.subBody") }}</p>
+      <label for="sub-email" class="subscribe__label">{{ i18n.t("home.email") }}</label>
+      <div class="subscribe__row">
+        <input
+          id="sub-email"
+          type="email"
+          name="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          [value]="email"
+          (input)="email = $any($event.target).value"
+        />
+        <button type="submit" class="st-btn st-btn--navy" [disabled]="subscribing">{{ i18n.t("home.subscribe") }}</button>
       </div>
-      @if (isLoading) {
-        <div class="item">
-          <ngx-skeleton-loader
-            count="4"
-            [theme]="{ 'border-radius': '0', height: '65px' }"
-          ></ngx-skeleton-loader>
-        </div>
-      }
-      @if (!isLoading) {
-        <div class="pt-4">
-          <div ngbAccordion class="range-accordion">
-            @for (topic of topicsList; track topic; let index = $index) {
-              <div
-                ngbAccordionItem
-                [id]="'ngb-panel-' + index"
-                class="accordion-item topic-card"
-                >
-                <h2 ngbAccordionHeader>
-                  <button
-                    ngbAccordionButton
-                    (click)="handleEvent(topic); topic.isOpen = !topic.isOpen"
-                    class="d-flex align-items-center w-100 topic-card-header"
-                    >
-                    <div class="d-flex align-items-center w-100" [id]="topic._id">
-                      <img
-                        class="topic-card-img"
-                        [src]="topic.img"
-                        alt="spiritual truths"
-                        title="spiritual truth"
-                        loading="lazy"
-                        />
-                      <div class="topic-card-info flex-grow-1">
-                        <h5 class="m-0 topic-card-title">
-                          {{ topic.name }}
-                        </h5>
-                        <p class="m-0 topic-card-desc">
-                          {{
-                          topic.description.length > 140
-                          ? topic.description.slice(0, 140) + "..."
-                          : topic.description
-                          }}
-                        </p>
-                      </div>
-                      <span class="topic-card-toggle-icon" [class.is-open]="topic.isOpen">
-                        @if (topic.isOpen) {
-                          <i class="nc-icon nc-minimal-up"></i>
-                        }
-                        @if (!topic.isOpen) {
-                          <i class="nc-icon nc-minimal-down"></i>
-                        }
-                      </span>
-                    </div>
-                  </button>
-                </h2>
-                <div ngbAccordionCollapse>
-                  <div ngbAccordionBody>
-                    <ng-template>
-                      <div class="topic-card-detail-link">
-                        <a
-                          [routerLink]="['/topic-detail', topic._id]"
-                          class="arrow btn btn-outline-primary btn-sm"
-                          >View Full Detail
-                        </a>
-                      </div>
-                      <div class="accordion accordion-flush" [id]="'accordionFlushExample' + topic._id">
-                        @for (subTopic of topic.subTopics; track subTopic) {
-                          <div
-                            class="accordion-item"
-                            >
-                            <h2 class="accordion-header" [attr.id]="'flush-heading' + subTopic._id">
-                              <button
-                                class="accordion-button collapsed"
-                                type="button"
-                                data-bs-toggle="collapse"
-                                [attr.data-bs-target]="'#flush-collapse' + subTopic._id"
-                                aria-expanded="false"
-                                [attr.aria-controls]="'flush-collapse' + subTopic._id"
-                                >
-                                {{ subTopic.name }}
-                              </button>
-                            </h2>
-                            <div
-                              [attr.id]="'flush-collapse' + subTopic._id"
-                              class="accordion-collapse collapse"
-                              [attr.aria-labelledby]="'flush-heading' + subTopic._id"
-                              [attr.data-bs-parent]="'#accordionFlushExample' + topic._id"
-                              >
-                              <div class="accordion-body">
-                                <div class="motto row my-3">
-                                  <div class="col-md-5"></div>
-                                  <div class="col-md-7 col-sm-10">
-                                    <span
-                                      class="btn btn-round col-sm-12 col-md-5"
-                                      (click)="watchVideo(subTopic)"
-                                      ><i class="fa fa-play"></i>Watch Video</span
-                                      >
-                                      @if (
-                                        !(
-                                        subTopic.notesLink.tamil ||
-                                        subTopic.notesLink.english
-                                        )
-                                        ) {
-                                        <span
-                                          class="btn btn-round col-sm-12 mt-2 mt-sm-0 col-md-5 noHover"
-                                          >
-                                          Notes Unavailable !!
-                                        </span>
-                                      }
-                                      @if (
-                                        subTopic.notesLink.tamil ||
-                                        subTopic.notesLink.english
-                                        ) {
-                                        <span
-                                          class="btn btn-round col-sm-12 mt-2 mt-sm-0 col-md-5 noHover"
-                                          >
-                                          <i
-                                            class="fa fa-download noHover"
-                                            aria-hidden="true"
-                                          ></i>
-                                          <span>Download Notes</span>
-                                          <br />
-                                          <span
-                              (click)="
-                                downloadNotes(
-                                  subTopic,
-                                  subTopic.notesLink.tamil
-                                )
-                              "
-                                            >(
-                                            <span class="cursor underline">Tamil</span></span
-                                            >
-                                            {{
-                                            subTopic.notesLink.english ? "&nbsp;| &nbsp;" : ""
-                                            }}
-                                            @if (subTopic.notesLink.english) {
-                                              <span
-                              (click)="
-                                downloadNotes(
-                                  subTopic,
-                                  subTopic.notesLink.english
-                                )
-                              "
-                                                class="cursor underline"
-                                                >
-                                                English</span
-                                                >
-                                              }
-                                              )
-                                            </span>
-                                          }
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              }
-                            </div>
-                          </ng-template>
-                        </div>
-                      </div>
-                    </div>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-        </div>
-      </div>
+    </form>
+  </div>
+</section>
 
-      <section class="motto-band">
-        <div class="motto-band__inner">
-          <svg aria-hidden="true" width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#F5B53D" stroke-width="1.2"><circle cx="28" cy="28" r="27"></circle><path d="M28 12v32M18 22h20"></path></svg>
-          <p class="motto-band__text">
-            You shall know the truth, and the truth shall set you free.
-          </p>
-          <span class="motto-band__ref">John 8:32</span>
-        </div>
-      </section>
-
-      @if (!isLoading) {
-        <section class="themes-section">
-          <div class="container">
-            <span class="eyebrow eyebrow--dark">Browse</span>
-            <h2 class="section-h2">By Topic</h2>
-            <div class="themes-grid">
-              @for (topic of topicsList; track topic; let i = $index) {
-                <a
-                  class="theme-tile"
-                  [routerLink]="['/topic-detail', topic._id]"
-                  [style.background]="tileColor(i)"
-                  >
-                  <svg aria-hidden="true" width="140" height="140" viewBox="0 0 180 180" fill="none" stroke="#FFFFFF" stroke-width="1.2" class="theme-tile__rings"><circle cx="90" cy="90" r="88"></circle><circle cx="90" cy="90" r="62"></circle><circle cx="90" cy="90" r="36"></circle></svg>
-                  <span class="theme-tile__label">{{ topic.name }}</span>
-                  <span class="theme-tile__count">{{ topic.subTopics.length }} studies</span>
-                </a>
-              }
-            </div>
-          </div>
-        </section>
-      }
-
-      <section class="about-teaser">
-        <div class="container about-teaser__grid">
-          <figure class="about-teaser__photo">
-            <div class="about-teaser__blob about-teaser__blob--a" aria-hidden="true"></div>
-            <div class="about-teaser__blob about-teaser__blob--b" aria-hidden="true"></div>
-            <img
-              src="./assets/img/profile-img/profile-pic.jpg"
-              alt="Bro. Charles Paul"
-              loading="lazy"
-              />
-            <figcaption>Bro. Charles Paul</figcaption>
-          </figure>
-          <div class="about-teaser__text">
-            <span class="eyebrow eyebrow--dark">About the Study</span>
-            <h2 class="section-h2">A study of spiritual truth</h2>
-            <p>
-              This study is conducted by a servant of God, Bro. Charles Paul. He
-              explains spiritual truth in detail, so that knowing it helps you
-              grow in your spiritual life.
-            </p>
-            <a class="btn-solid-arrow btn-solid-arrow--dark" routerLink="/about-us">
-              Read More
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <!--
-      <app-spiritual-thoughts></app-spiritual-thoughts>
-      <app-profile></app-profile> -->
+<section class="st-container about">
+  <figure class="about__photo">
+    <img src="assets/img/profile-img/profile-pic.jpg" alt="Bro. Charles Paul" loading="lazy" />
+  </figure>
+  <div class="about__text">
+    <span class="st-eyebrow">About the Study</span>
+    <h2 class="st-h2">A study of spiritual truth</h2>
+    <p>
+      This study is conducted by a servant of God, Bro. Charles Paul. He explains spiritual truth in detail, so that
+      knowing it helps you grow in your spiritual life.
+    </p>
+    <a class="st-btn st-btn--navy" routerLink="/about-us">Read more →</a>
+  </div>
+</section>

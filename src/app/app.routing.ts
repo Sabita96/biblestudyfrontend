@@ -9,6 +9,13 @@ import { TopicDetailComponent } from "./components/topic-detail/topic-detail.com
 import { ProfileComponent } from "./components/profile/profile.component";
 import { SpiritualThoughtsComponent } from "./components/spiritual-thoughts/spiritual-thoughts.component";
 import { EmailVerificationComponent } from "./email-verification/email-verification.component";
+import { AdminLoginComponent } from "./admin/login/login.component";
+import { AdminTopicListComponent } from "./admin/topic-list/topic-list.component";
+import { AdminTopicFormComponent } from "./admin/topic-form/topic-form.component";
+import { adminGuard, unsavedChangesGuard } from "./admin/admin.guard";
+import { LiveStreamComponent } from "./components/live-stream/live-stream.component";
+import { StudiesComponent } from "./components/studies/studies.component";
+import { ContactPageComponent } from "./shared/contact-page/contact-page.component";
 // import { SignupComponent } from "./components/signup/signup.component";
 // import { CreateTopicComponent } from "./create-topic/create-topic.component";
 const routes: Routes = [
@@ -18,9 +25,30 @@ const routes: Routes = [
   { path: "spiritual-thoughts", component: SpiritualThoughtsComponent },
 
   { path: "", component: LandingComponent },
-  { path: "topic-detail/:id", component: TopicDetailComponent },
+  { path: "studies", component: StudiesComponent },
+  { path: "studies/:id", component: TopicDetailComponent },
+  { path: "studies/:id/:part", component: TopicDetailComponent },
+  // Old links (shared before the redesign) keep working.
+  { path: "topic-detail/:id", redirectTo: "studies/:id" },
+  { path: "contact", component: ContactPageComponent },
   // { path: "add-topic", component: CreateTopicComponent },
   { path: "verifyEmail", component: EmailVerificationComponent },
+  { path: "live", component: LiveStreamComponent, data: { fullPage: true } },
+
+  { path: "admin/login", component: AdminLoginComponent },
+  { path: "admin", component: AdminTopicListComponent, canActivate: [adminGuard] },
+  {
+    path: "admin/topics/new",
+    component: AdminTopicFormComponent,
+    canActivate: [adminGuard],
+    canDeactivate: [unsavedChangesGuard],
+  },
+  {
+    path: "admin/topics/:id",
+    component: AdminTopicFormComponent,
+    canActivate: [adminGuard],
+    canDeactivate: [unsavedChangesGuard],
+  },
 
   { path: "**", redirectTo: "" },
   // { path: "nucleoicons", component: NucleoiconsComponent },

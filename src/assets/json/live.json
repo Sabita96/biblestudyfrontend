@@ -1,0 +1,5 @@
+{
+  "_help": "Paste the YouTube video ID or link of the scheduled/live stream in videoId (e.g. https://youtube.com/live/AbC123xyz45). Leave it empty \"\" to hide the Live section.",
+  "videoId": "",
+  "title": "Live Bible Study"
+}

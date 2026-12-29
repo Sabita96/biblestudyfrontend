@@ -1,0 +1,38 @@
+<main class="admin">
+  <header class="admin-head">
+    <h1 class="admin-title">Topics</h1>
+    <div class="admin-actions">
+      <a class="admin-link" routerLink="/">View website</a>
+      <button type="button" class="admin-btn admin-btn--ghost" (click)="admin.logout()">Log out</button>
+      <a class="admin-btn" routerLink="/admin/topics/new">Add topic</a>
+    </div>
+  </header>
+
+  @if (isLoading) {
+    <p>Loading topics...</p>
+  } @else if (hasError) {
+    <p class="admin-alert" role="alert">Could not load the topics.</p>
+    <button type="button" class="admin-btn" (click)="load()">Try again</button>
+  } @else {
+    <ul class="admin-list">
+      @for (topic of topics; track topic._id) {
+        <li class="admin-card admin-row">
+          <div>
+            <h2 class="admin-row__name">{{ topic.name }}</h2>
+            <span class="admin-muted">
+              {{ topic.subTopics.length }} {{ topic.subTopics.length === 1 ? "subtopic" : "subtopics" }}
+            </span>
+          </div>
+          <a
+            class="admin-btn admin-btn--ghost"
+            [routerLink]="['/admin/topics', topic._id]"
+            [attr.aria-label]="'Edit or add subtopics: ' + topic.name"
+            >Edit / add subtopics</a
+          >
+        </li>
+      } @empty {
+        <li class="admin-card">No topics yet. Add the first one.</li>
+      }
+    </ul>
+  }
+</main>

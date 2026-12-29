@@ -1,145 +1,148 @@
-<app-landing-page-banner></app-landing-page-banner>
-<div class="main pt-5">
-  <div class="container">
-    @if (isLoading) {
-      <ngx-skeleton-loader
-        count="4"
-        [theme]="{ 'border-radius': '0', height: '165px' }"
-      ></ngx-skeleton-loader>
-    }
-    @if (!isLoading) {
-      <div class="text-center">
-        <h2 class="title fs-2">
-          {{ this.topicObj.name }}
-        </h2>
-      </div>
-      <div class="subtopics-list">
-        @for (subTopic of topicObj.subTopics; track subTopic; let i = $index) {
-          <div
-            class="subtopic-card"
-            [ngClass]="{ 'subtopic-card--reverse': i % 2 !== 0 && !detectMob() }"
-            >
-            <div class="subtopic-card__media">
-              <img
-                [src]="subTopic.img"
-                alt="Spiritual Truth Bible Study"
-                title="spiritual truth"
-                class="subtopic-card__img"
-                loading="lazy"
-                />
-            </div>
-            <div class="subtopic-card__body">
-              <h3 class="subtopic-card__title">{{ subTopic.name }}</h3>
-              <p class="subtopic-card__desc">
-                {{ subTopic.description }}
-              </p>
-              <div class="subtopic-card__actions">
-                @if (subTopic.youtubeLink) {
-                  <button
-                    type="button"
-                    class="btn btn-outline-danger btn-round"
-                    (click)="watchVideo(subTopic)"
-                    >
-                    <i class="fa fa-play"></i>Watch Video
-                  </button>
-                }
-                @if (subTopic.notesLink.tamil || subTopic.notesLink.english) {
-                  <div class="subtopic-card__notes">
-                    <i class="fa fa-download" aria-hidden="true"></i>
-                    <span>Download Notes:</span>
-                    <span
-                      class="cursor underline"
-                      (click)="downloadNotes(subTopic, subTopic.notesLink.tamil)"
-                      >Tamil</span
-                      >
-                      {{ subTopic.notesLink.english ? "&nbsp;| &nbsp;" : "" }}
-                      @if (subTopic.notesLink.english) {
-                        <span
-                          (click)="downloadNotes(subTopic, subTopic.notesLink.english)"
-                          class="cursor underline"
-                          >English</span
-                          >
-                        }
-                      </div>
-                    }
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
-        }
-      </div>
+@switch (state) {
+  @case ("loading") {
+    <div class="st-container study-page">
+      <ngx-skeleton-loader count="1" [theme]="{ height: '48px', width: '40%', 'border-radius': '10px' }"></ngx-skeleton-loader>
+      <ngx-skeleton-loader count="1" [theme]="{ height: '420px', 'border-radius': '18px' }"></ngx-skeleton-loader>
     </div>
-    <!--
-    <div class="section" id="video-section">
-      <div class="container">
-        <div class="embed-responsive embed-responsive-16by9">
-          <iframe
-            class="embed-responsive-item"
-            src="https://www.youtube.com/embed/zpOULjyy-n8?rel=0"
-            allowfullscreen
-          ></iframe>
+  }
+  @case ("notFound") {
+    <div class="st-container study-page study-message">
+      <h1 class="study-title">{{ i18n.t("study.notFound") }}</h1>
+      <a class="st-btn st-btn--navy" routerLink="/studies">{{ i18n.t("study.back") }}</a>
+    </div>
+  }
+  @case ("error") {
+    <div class="st-container study-page study-message" role="alert">
+      <p>{{ i18n.t("study.loadError") }}</p>
+      <a class="st-btn st-btn--navy" routerLink="/studies">{{ i18n.t("study.back") }}</a>
+    </div>
+  }
+  @default {
+    @if (study && part) {
+      <div class="st-container study-page">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a routerLink="/studies">{{ i18n.t("nav.studies") }}</a>
+          <span aria-hidden="true">/</span>
+          <span>{{ i18n.t("series." + study.series) }}</span>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{{ i18n.pick(study) }}</span>
+        </nav>
+
+        <header class="study-head">
+          <span class="study-head__ta" lang="ta">{{ study.ta }}</span>
+          <h1 class="study-title">{{ study.en }}</h1>
+          <span class="study-head__meta">
+            {{ i18n.t("common.parts", { n: study.parts.length }) }} ·
+            {{ i18n.t("common.watchedOf", { done: watchedCount, total: study.parts.length }) }}
+          </span>
+        </header>
+
+        <div class="study-layout">
+          <main class="study-main">
+            <div class="player">
+              @if (playing && embedUrl) {
+                <iframe
+                  [src]="embedUrl"
+                  [title]="i18n.pick(part)"
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowfullscreen
+                ></iframe>
+              } @else {
+                <img
+                  class="player__poster"
+                  [src]="posterSrc"
+                  [alt]="i18n.pick(part)"
+                  (error)="useFallbackImage($event, posterLink)"
+                />
+                @if (part.videoId) {
+                  <button type="button" class="player__play" (click)="play()" [attr.aria-label]="i18n.t('study.play')">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg>
+                  </button>
+                } @else {
+                  <span class="player__soon">{{ i18n.t("study.noVideo") }}</span>
+                }
+              }
+            </div>
+
+            <div class="part-info">
+              <span class="st-eyebrow">{{ i18n.t("study.part", { n: part.n, total: study.parts.length }) }}</span>
+              <h2 class="part-info__title">{{ i18n.pick(part) }}</h2>
+              @if (partSummary) {
+                <p class="part-info__text">{{ partSummary }}</p>
+              }
+            </div>
+
+            <div class="part-actions">
+              @if (part.notesTa) {
+                <a class="st-btn st-btn--navy" [href]="part.notesTa" target="_blank" rel="noopener noreferrer">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"></path></svg>
+                  {{ i18n.t("study.notesTa") }}
+                </a>
+              }
+              @if (part.notesEn) {
+                <a class="st-btn st-btn--navy" [href]="part.notesEn" target="_blank" rel="noopener noreferrer">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"></path></svg>
+                  {{ i18n.t("study.notesEn") }}
+                </a>
+              }
+              @if (!part.notesTa && !part.notesEn) {
+                <span class="st-btn st-btn--muted">{{ i18n.t("study.notesSoon") }}</span>
+              }
+              <button
+                type="button"
+                class="st-btn st-btn--outline"
+                [class.is-done]="isWatched(part)"
+                [attr.aria-pressed]="isWatched(part)"
+                (click)="toggleWatched()"
+              >
+                @if (isWatched(part)) {
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+                  {{ i18n.t("study.watched") }}
+                } @else {
+                  {{ i18n.t("study.mark") }}
+                }
+              </button>
+              <button type="button" class="st-btn st-btn--outline" (click)="share()">{{ i18n.t("study.share") }}</button>
+            </div>
+
+            <div class="part-nav">
+              @if (part.n > 1) {
+                <a class="st-btn st-btn--outline" [routerLink]="partLink(part.n - 1)">← {{ i18n.t("study.prev") }}</a>
+              } @else {
+                <span></span>
+              }
+              @if (part.n < study.parts.length) {
+                <a class="st-btn st-btn--gold" [routerLink]="partLink(part.n + 1)">{{ i18n.t("study.next") }} →</a>
+              }
+            </div>
+          </main>
+
+          <aside class="parts" [attr.aria-label]="i18n.t('study.allParts')">
+            <h2 class="parts__title">{{ i18n.t("study.allParts") }}</h2>
+            <ol class="parts__list">
+              @for (p of study.parts; track p.id) {
+                <li>
+                  <a
+                    class="parts__item"
+                    [class.is-current]="p.n === part.n"
+                    [routerLink]="partLink(p.n)"
+                    [attr.aria-current]="p.n === part.n ? 'true' : null"
+                  >
+                    <span class="parts__num" [class.is-done]="isWatched(p)">
+                      @if (isWatched(p)) {
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="Watched"><path d="M5 12l5 5 9-10"></path></svg>
+                      } @else {
+                        {{ p.n }}
+                      }
+                    </span>
+                    <span class="parts__name">{{ i18n.pick(p) }}</span>
+                  </a>
+                </li>
+              }
+            </ol>
+          </aside>
         </div>
       </div>
-    </div> -->
-  <!-- </ng-template>
-</ngb-carousel> -->
-<!-- <div class="container">
-<button (click)="open()">open</button>
-</div> -->
-<!-- Vertically centered modal -->
-<!-- Button trigger modal -->
-<!-- Button trigger modal -->
-<!-- <button
-type="button"
-class="btn btn-primary"
-data-bs-toggle="modal"
-data-bs-target="#exampleModal"
->
-Launch demo modal
-</button> -->
-
-<!-- Modal -->
-<!-- <div
-class="modal fade"
-id="exampleModal"
-tabindex="-1"
-aria-labelledby="exampleModalLabel"
-aria-hidden="true"
->
-<div class="modal-dialog mw-100 w-75">
-  <div class="modal-content">
-    <button
-      type="button"
-      class="btn-close"
-      data-bs-dismiss="modal"
-      aria-label="Close"
-    ></button>
-    <div class="modal-body">
-      <div class="embed-responsive embed-responsive-16by9">
-        <iframe
-          class="embed-responsive-item"
-          src="{{ topicObj.subTopics[0].youtubeLink }}"
-          allowfullscreen
-        ></iframe>
-      </div>
-    </div>
-  </div>
-</div>
-</div> -->
-<!-- <button (click)="previous()" class="btn btn-default">
-<i class="fa fa-chevron-left"></i>
-</button>
-
-<div
-  [@slider]="selectedIndex"
-  class="slider-container"
-  style="margin: 20px 10px"
-  >
-  <div class="slide" *ngFor="let image of images">
-    <img [src]="image" />
-  </div>
-</div>
-<button (click)="next()" class="btn btn-default">
-  <i class="fa fa-chevron-right"></i>
-</button> -->
+    }
+  }
+}

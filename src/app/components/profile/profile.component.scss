@@ -1,5 +1,6 @@
 .about-page {
-  padding-top: 77px;
+  // The page wrapper (.app-main) now clears the fixed top bar.
+  padding-top: 0;
 }
 
 .about-hero {

@@ -1,95 +1,45 @@
-<nav
-  class="navbar navbar-expand-lg fixed-top site-navbar"
-  style="max-height: 77px"
-  >
-  <div class="container">
-    <div class="navbar-translate">
-      <a class="navbar-brand" routerLink="">
-        <img
-          src="../../../assets/img/logo/spiritual-truth-logo.png"
-          alt="Spiritual Truth Bible Study logo"
-          style="width: 159px"
-          />
-      </a>
-  <button
-    class="navbar-toggler navbar-burger"
-    type="button"
-    data-toggle="collapse"
-    data-target="#navbarToggler"
-    aria-controls="navbarTogglerDemo02"
-    aria-expanded="false"
-    aria-label="Toggle navigation"
-    (click)="sidebarToggle()"
-    >
-    <span class="navbar-toggler-bar"></span>
-    <span class="navbar-toggler-bar"></span>
-    <span class="navbar-toggler-bar"></span>
-  </button>
-</div>
-<div class="navbar-collapse" id="navbarToggler">
-  <ul class="navbar-nav ml-auto nav-pills-custom">
-    @if (!isDocumentation()) {
-      <li class="nav-item">
+<header class="topbar">
+  <div class="st-container topbar__inner">
+    <a class="topbar__brand" routerLink="/" aria-label="Spiritual Truth Bible Study — home">
+      <img src="assets/img/logo/spiritual-truth-logo.png" alt="" width="150" height="40" />
+    </a>
+
+    <nav class="topbar__links" aria-label="Main">
+      @for (item of items; track item.link) {
         <a
-          class="nav-link hnav"
-          routerLink=""
-          routerLinkActive="active-pill"
-          [routerLinkActiveOptions]="{ exact: true }"
-          title="Spiritual Truth Bible Study"
-          >Home</a
-          >
-        </li>
+          class="topbar__link"
+          [class.topbar__link--live]="item.link === '/live'"
+          [routerLink]="item.link"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{ exact: !!item.exact }"
+        >
+          @if (item.link === "/live") {
+            <span class="live-dot" [class.live-dot--on]="hasLive" aria-hidden="true"></span>
+          }
+          {{ i18n.t(item.key) }}
+        </a>
       }
-      <li class="nav-item">
-        <a
-          routerLink="spiritual-thoughts"
-          class="nav-link hnav"
-          routerLinkActive="active-pill"
-          style="cursor: pointer"
-          >Spiritual Thoughts</a
-          >
-        </li>
-        <li class="nav-item">
-          <a
-            routerLink="about-us"
-            class="nav-link hnav"
-            routerLinkActive="active-pill"
-            style="cursor: pointer"
-            >About Us</a
-            >
-          </li>
-          @if (!isDocumentation()) {
-            <li class="nav-item">
-              <a
-                class="nav-link hnav"
-                (click)="navigateToContact()"
-                style="cursor: pointer"
-                >Contact</a
-                >
-              </li>
-            }
-            @if (isDocumentation()) {
-              <li class="nav-item">
-                <a
-                  href="https://github.com/creativetimofficial/paper-kit-2-angular/issues?ref=pk2-free-local"
-                  rel="noopener"
-                  target="_blank"
-                  class="nav-link hnav"
-                  >Have an issue</a
-                  >
-                </li>
-              }
-            </ul>
-            <div class="navbar-extras">
-              <div role="group" aria-label="Language / மொழி" class="lang-toggle-group">
-                <button type="button" class="lang-btn active" aria-pressed="true" lang="en">EN</button>
-                <button type="button" class="lang-btn" aria-pressed="false" lang="ta">தமிழ்</button>
-              </div>
-              <button type="button" class="search-chip" aria-label="Search">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
-                <span>Search</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <a class="topbar__link" routerLink="/contact" routerLinkActive="is-active">{{ i18n.t("nav.contact") }}</a>
+    </nav>
+
+    <div class="lang" role="group" aria-label="Language / மொழி">
+      <button type="button" lang="en" [class.is-on]="!i18n.isTamil" [attr.aria-pressed]="!i18n.isTamil" (click)="i18n.set('en')">EN</button>
+      <button type="button" lang="ta" [class.is-on]="i18n.isTamil" [attr.aria-pressed]="i18n.isTamil" (click)="i18n.set('ta')">தமிழ்</button>
+    </div>
+  </div>
+</header>
+
+<nav class="tabbar" aria-label="Main">
+  @for (item of items; track item.link) {
+    <a
+      class="tabbar__item"
+      [class.tabbar__item--live]="item.link === '/live' && hasLive"
+      [routerLink]="item.link"
+      routerLinkActive="is-active"
+      [routerLinkActiveOptions]="{ exact: !!item.exact }"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icon"></path></svg>
+      <span>{{ i18n.t(item.key) }}</span>
+    </a>
+  }
+</nav>

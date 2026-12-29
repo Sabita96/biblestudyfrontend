@@ -15,6 +15,7 @@
           (click)="watchVideo(subTopic)">
           <div class="rev-card__media">
             <img class="img-fluid br-14" alt="Revelation Part {{ i + 1 }}" src="../../../assets/img/revelation/Revelation 0{{ i + 1 }}.jpg"
+              (error)="useFallbackImage($event, subTopic.youtubeLink)"
               loading="lazy" />
             <div class="rev-card__overlay">
               <span class="rev-card__play"><i class="fa fa-play"></i></span>

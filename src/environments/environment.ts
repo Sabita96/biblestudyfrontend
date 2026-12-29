@@ -13,6 +13,13 @@ export const SharedEnvironment = {
   // apiUrl: "http://localhost:3000/api/v1/",
   apiUrl: "/assets",
 
+  // tamilbiblestudybackend, for the admin portal and live topics. Empty = use
+  // assets/json/topics.json only. Plain "ng build" also uses this file, so
+  // localhost is only used when the site itself runs on this computer.
+  backendUrl: ["localhost", "127.0.0.1"].includes(window.location.hostname)
+    ? "http://localhost:3000/api/v1/"
+    : "",
+
   // apiUrl: 'https://test1.upskill.researcher.life/api/',
   // stripeKey: 'pk_test_gsV0xMz9R860Xa8AiOpGjWBg00pj8zeQQf',
   // JWT_TOKEN: '_id_test1',

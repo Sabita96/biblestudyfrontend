@@ -1,0 +1,423 @@
+=====================================================================
+ SPIRITUAL TRUTH BIBLE STUDY (FRONTEND) - CODE REVIEW ISSUES
+ Reviewed: 23-Dec-2026     Branch: master (commit 999ed91)
+ Update the "Status" line of each item as you work (Pending / In Progress / Done / Won't Fix)
+=====================================================================
+
+---------------------------------------------------------------------
+ A. BUGS - BROKEN FEATURES (HIGH PRIORITY)
+---------------------------------------------------------------------
+
+[1] Contact form ("Send Message") does not work
+    File   : src/app/services/contact-service/contact.service.ts
+    Problem: sendMail() adds SharedEnvironment.apiUrl, and ApiService.post()
+             adds it again -> URL becomes "/assets/assetsmail/send".
+             Also apiUrl is "/assets" (static files), so there is no backend
+             to receive the POST at all. Every submit shows "Server Error!!!".
+    Fix    : Pass only "mail/send" to apiService.post(), and point apiUrl to
+             a real backend (or use a mail service like Formspree/EmailJS),
+             or hide the form and keep only the email/WhatsApp links.
+    Status : Pending
+
+[2] Email subscribe and verifyEmail page cannot work
+    Files  : src/app/app.component.ts (subscribeEmail),
+             src/app/services/topic-service/topic.service.ts (subscribeUser),
+             src/environments/environment.ts / environment.prod.ts
+    Problem: apiUrl = "/assets" with no trailing slash, so calls go to
+             "/assetssubscriber/subscribeUser" and "/assetssubscriber/verify".
+             No backend exists, so /verifyEmail always shows "Verification Failed".
+    Fix    : Decide whether the subscriber backend still exists. If yes, set
+             apiUrl to the backend URL (with trailing "/"). If not, remove the
+             subscribe code and the verifyEmail route.
+    Status : Pending
+
+[3] Loader on Email Verification page never stops
+    File   : src/app/email-verification/email-verification.component.ts
+    Problem: ngxLoaderService.start() is called, but both stop() calls are
+             commented out -> full-screen spinner may stay forever.
+    Fix    : Uncomment this.ngxLoaderService.stop() in success and error.
+    Status : Pending
+
+[4] Missing image for Revelation Part 45
+    File   : src/app/components/slider/slider.component.html
+             (src/assets/img/revelation/)
+    Problem: Revelation topic has 45 sub-topics but "Revelation 045.jpg"
+             does not exist -> broken image on the last card.
+    Fix    : Add the image, or show a fallback image when one is missing.
+    Status : Pending
+
+[5] Scroll-to-top button / window.onscroll conflict
+    Files  : src/app/app.component.ts, src/app/shared/footer/footer.component.ts,
+             src/app/app.component.html, footer.component.html
+    Problem: Both AppComponent and FooterComponent assign window.onscroll
+             (last one wins; AppComponent's version is empty). The button
+             lives in app.component.html but is shown/hidden by the footer,
+             so it breaks on pages without a footer. Footer's
+             scrollFunction() throws if the button is not found
+             (this.mybutton is null). The button also has an invalid href
+             and redundant role="button".
+    Fix    : Move the scroll logic into AppComponent with
+             @HostListener('window:scroll'), and null-check the element.
+    Status : Pending
+
+[6] Topic detail page crashes for an invalid / unknown topic id
+    File   : src/app/components/topic-detail/topic-detail.component.ts
+    Problem: getTopicById() returns undefined when id is not found, then
+             this.topicObj.subTopics.forEach(...) throws. Page stays on the
+             skeleton loader forever. Same if the JSON fails to load
+             (error handler only logs, isLoading never becomes false).
+    Fix    : Handle "not found" (redirect home or show message) and set
+             isLoading = false / show error in the error handler.
+    Status : Pending
+
+[7] Topic detail page does not reload when route id changes
+    File   : src/app/components/topic-detail/topic-detail.component.ts
+    Problem: id is read once from route.snapshot in the constructor.
+             Navigating from one topic-detail to another (same component)
+             will keep showing the old topic.
+    Fix    : Subscribe to this.route.paramMap and load topic on each change.
+    Status : Pending
+
+[8] Landing page images assigned by array position (fragile)
+    File   : src/app/components/landing/landing.component.ts (imgList)
+    Problem: Topic images are matched by index of topics.json order. If a
+             topic is added/reordered, every card shows the wrong image.
+             Same in topic-detail getImageList() which matches by Tamil
+             name text (long if/else chain).
+    Fix    : Store the image path (and sub-topic images) inside topics.json
+             for each topic/sub-topic.
+    Status : Pending
+
+[9] Navbar "showThoughts" never resets
+    File   : src/app/shared/navbar/navbar.component.ts
+    Problem: showThoughts is set true for any non "about-us" route but is
+             never set back to false, so isHome() is wrong after visiting
+             About Us and going back.
+    Fix    : Set showThoughts = !routerUrl.includes("about-us") every time.
+    Status : Pending
+
+[10] Navbar Language toggle (EN / Tamil) and Search buttons do nothing
+    File   : src/app/shared/navbar/navbar.component.html
+    Problem: Buttons are shown to users but have no (click) handlers.
+    Fix    : Implement them, or hide until implemented.
+    Status : Pending
+
+[11] "Save for later" and "Your Journey" progress are fake
+    File   : src/app/components/landing/landing.component.ts / .html
+    Problem: Saved topics are only in memory (lost on refresh).
+             "3 of N completed" is a hard-coded demo value
+             (demoCompletedCount = 3) shown to real users.
+    Fix    : Save to localStorage and track real progress, or hide these.
+    Status : Pending
+
+[12] Landing page breaks if topics fail to load
+    File   : src/app/components/landing/landing.component.ts
+    Problem: Error handler only console.logs; isLoading stays true and the
+             skeleton loader shows forever with no message.
+    Fix    : Show an error message / retry option.
+    Status : Pending
+
+[13] Contact form phone field + trimValue bug
+    File   : src/app/shared/contact-page/contact-page.component.html / .ts
+    Problem: Phone uses type="number" (drops leading 0, '+' not allowed,
+             shows spinner arrows). trimValue() changes the input's DOM
+             value on keyup but not the form control value.
+             Email regex only allows lowercase and 2-4 letter TLDs
+             (e.g. "Name@Gmail.com" or ".church" fails).
+    Fix    : Use type="tel"; trim via form control; relax/remove the pattern
+             (Validators.email is enough).
+    Status : Pending
+
+[14] Modal mutates the shared sub-topic object
+    File   : src/app/components/modal/modal.component.ts
+    Problem: subTopic.youtubeLink is overwritten with a SafeResourceUrl
+             object. Second open of the same video passes a non-string,
+             and the "https:" stripping creates a protocol-relative URL.
+    Fix    : Keep a separate field, e.g. safeUrl = sanitizer.bypass...(link),
+             and do not modify the input object.
+    Status : Pending
+
+---------------------------------------------------------------------
+ B. SECURITY / PRIVACY
+---------------------------------------------------------------------
+
+[15] Secrets / third-party keys in commented code
+    Files  : src/environments/environment.ts, environment.prod.ts
+    Problem: Commented-out values include a Slack webhook URL, PayPal client
+             id, Stripe key, pixel IDs from another project (researcher.life).
+             They are in git history and public if the repo is public.
+    Fix    : Delete these lines. Ask the owner to revoke the Slack webhook.
+    Status : Pending
+
+[16] bypassSecurityTrustResourceUrl on data value
+    File   : src/app/components/modal/modal.component.ts
+    Problem: Any URL in youtubeLink is trusted for the iframe. Low risk now
+             (local JSON) but unsafe if data ever comes from an API.
+    Fix    : Only allow https://www.youtube.com/embed/... URLs.
+    Status : Pending
+
+[17] Leftover Node scripts inside public assets
+    Files  : src/assets/img/gallery/{eng,hindi,marathi,tamil}/server1.js
+    Problem: Node fs/glob scripts are copied into the public build and are
+             downloadable from the website.
+    Fix    : Delete these files.
+    Status : Pending
+
+[18] Personal links / phone number in footer and contact
+    Files  : src/app/shared/footer/footer.component.html,
+             contact-page.component.html
+    Problem: LinkedIn link points to a personal profile (priyank1205) -
+             check if correct. WhatsApp number is plain text (not a link).
+             Footer says "(c)2021" (hard-coded).
+    Fix    : Verify links; use https://wa.me/<number>; use current year.
+    Status : Pending
+
+---------------------------------------------------------------------
+ C. BUILD / CONFIG / DEPENDENCIES
+---------------------------------------------------------------------
+
+[19] Two different Bootstrap versions loaded
+    Files  : angular.json (bootstrap 4.5.3 css), src/index.html (Bootstrap 5.0.1
+             css + js from CDN)
+    Problem: Bootstrap 4 and 5 CSS both load and conflict (ml-auto vs ms-auto,
+             float-right vs float-end, etc.). Extra download for users.
+    Fix    : Pick one version (Bootstrap 5 matches ng-bootstrap 21) and
+             remove the other.
+    Status : Pending
+
+[20] Unused / outdated npm dependencies
+    File   : package.json
+    Problem: Not used anywhere: jquery, jw-bootstrap-switch-ng2, ng2-nouislider,
+             nouislider, ng-in-viewport, ng-lazyload-image, @ng-select/ng-select,
+             emitter, events, glob, node-recursive-directory,
+             @angular-devkit/architect (in dependencies).
+             Test packages are very old (jasmine 3.6, @types/node 14,
+             karma-coverage-istanbul-reporter, ts-node 9).
+             package name/version/repo still say "paper-kit-2-angular" (template).
+    Fix    : Remove unused packages; update test tooling; rename the package.
+    Status : Pending
+
+[21] Duplicate assets folders and huge image size
+    Files  : public/assets/... and src/assets/... ; documentation/
+    Problem: public/assets duplicates src/assets (css, sass, fonts, images).
+             documentation/ is the template's demo docs (jquery etc.).
+             src/assets/img is ~178 MB - slow site & slow repo.
+    Fix    : Remove public/assets duplicates and documentation/.
+             Compress images (WebP, ~1600px max width).
+    Status : Pending
+
+[22] Old template config / files still present
+    Files  : angular.json, .github/workflows/main.yml, ISSUE_TEMPLATE.md,
+             CHANGELOG.md, README.md, src/polyfills.ts, src/test.ts
+    Problem: Uses old "browser" builder with deprecated options
+             (vendorChunk, buildOptimizer, aot:false in dev).
+             GitHub workflow auto-closes issues pointing to Creative Tim.
+             README/CHANGELOG are Creative Tim's. polyfills imports core-js
+             reflect twice and is not needed for modern Angular.
+             angular.json assets list references robots.txt / sitemap.xml
+             (ok) but netlify.toml in src/ is not deployed root.
+    Fix    : Migrate to "application" builder (ng update), delete the
+             template workflow/docs, write own README.
+    Status : Pending
+
+[23] Unused route module and components (dead code)
+    Files  : src/app/topic/* (layout, topic-listing, add-edit-topic,
+             topic.routing.module.ts), src/app/create-topic/*,
+             src/app/services/profile-service, download-service, http-service
+    Problem: Not declared in any module / not routed. create-topic also has
+             bugs (editTopic pushes ALL topics as sub-topics; demo "cities2"
+             data). Spec files for these will fail.
+    Fix    : Delete, or wire up properly if an admin page is planned.
+    Status : Pending
+
+[24] Hash routing (/#/) hurts SEO
+    File   : src/app/app.routing.ts (useHash: true)
+    Problem: URLs like site.com/#/topic-detail/x are not indexed well by
+             Google; canonical tag always points to home page.
+             PreloadAllModules is set but there are no lazy modules.
+    Fix    : Use path routing (Netlify needs a _redirects rule
+             "/* /index.html 200"). Add per-page Title/Meta via Angular
+             Title & Meta services.
+    Status : Pending
+
+[25] TypeScript strict mode is off
+    Files  : tsconfig.json ("strict": false), tsconfig.app.json
+             (strictTemplates: false)
+    Problem: Many "any" types and untyped fields hide bugs like [6] and [9].
+    Fix    : Add interfaces (Topic, SubTopic) and enable strict gradually.
+    Status : Pending
+
+---------------------------------------------------------------------
+ D. CODE QUALITY / PERFORMANCE
+---------------------------------------------------------------------
+
+[26] console.log left everywhere
+    Files  : almost all components and services
+    Problem: Debug logs (e.g. "res///////////////", "sssssssss",
+             "inside.................") in production console.
+    Fix    : Remove them.
+    Status : Pending
+
+[27] Router subscriptions never unsubscribed
+    Files  : app.component.ts (2 subscriptions), navbar.component.ts,
+             footer.component.ts (subscribes in constructor, only to log)
+    Problem: Memory leaks if components are re-created; footer subscription
+             is useless.
+    Fix    : Use takeUntilDestroyed() or remove.
+    Status : Pending
+
+[28] Duplicated watchVideo / downloadNotes / scrollIntoView code
+    Files  : landing, slider, topic-detail components, navbar
+    Problem: Same modal-open and scroll code copied 3-4 times.
+    Fix    : Move into a small shared service.
+    Status : Pending
+
+[29] detectMob() called from template on every change detection
+    File   : topic-detail.component.html / .ts
+    Problem: Runs a huge regex for every card on every CD cycle.
+             User-agent sniffing is also unreliable.
+    Fix    : Use CSS media queries for the reverse layout.
+    Status : Pending
+
+[30] Unused code in AppComponent / TopicDetail
+    Files  : app.component.ts, topic-detail.component.ts
+    Problem: Unused: loadComponent(), footer/contact ViewContainerRefs,
+             IE11 check, test(), userAgent, open(), _images placeholder
+             carousel (via.placeholder.com), unused injected services
+             (renderer, downloadService, toastr, ngxLoaderService).
+             gtag page_title always 'home'.
+    Fix    : Remove dead code; send real page title to gtag.
+    Status : Pending
+
+[31] index.html issues
+    File   : src/index.html
+    Problem: Two viewport meta tags; "user-scalable=0, maximum-scale=1"
+             blocks zoom (accessibility). Nuptial font loaded twice
+             (link + @import) and also src/Nuptial-BT.woff exists.
+             Font Awesome loaded from "latest" CDN URL (unstable).
+             twitter:card content is invalid (should be "summary_large_image").
+             og/twitter image URL has spaces ("ST Logo New 02.png").
+             Leftover "Firebase SDK" comment.
+    Fix    : Clean up meta tags, pin Font Awesome version, rename image.
+    Status : Pending
+
+[32] Accessibility
+    Files  : slider.component.html, topic-detail.component.html,
+             spiritual-thoughts.component.html, navbar.component.html
+    Problem: Clickable <div>/<span>/<figure> with no keyboard support
+             (slider arrows, download notes links, gallery cards, Contact
+             nav link has no href). All images share the same alt text
+             "Spiritual Truth Bible Study". Lightbox has no focus trap.
+    Fix    : Use <button>/<a href>, meaningful alt text (topic name).
+    Status : Pending
+
+[33] Slider edge cases
+    File   : src/app/components/slider/slider.component.ts
+    Problem: If container is narrower than 300px, cardsPerPage = 0 ->
+             totalPages = Infinity. No check if subTopics is undefined.
+    Fix    : Use Math.max(1, ...) and guard input.
+    Status : Pending
+
+[34] Email verification page layout
+    File   : email-verification.component.html
+    Problem: Hard-coded "position: fixed; top:24%; left:10%" inline styles;
+             empty alt text; "Back to Website" uses absolute URL instead of
+             routerLink.
+    Fix    : Move styles to CSS, use routerLink="/".
+    Status : Pending
+
+[35] No real unit tests
+    Files  : *.spec.ts
+    Problem: Specs are default CLI stubs. None of the 22 spec files sets up
+             providers (HttpClient, Router, NgbModal, etc.), so "ng test"
+             will fail. Some are for unused components. No CI build/test
+             workflow.
+    Fix    : Fix or delete stub specs; add a GitHub Action running
+             "ng build" (and tests) on push.
+    Status : Pending
+
+---------------------------------------------------------------------
+ E. FOUND IN SECOND CHECK (templates, styles, build)
+---------------------------------------------------------------------
+
+[36] "Browse All Topics" / "View all N studies" links do not scroll
+    File   : src/app/components/landing/landing.component.html
+    Problem: The links use href="#topics". The app uses hash routing
+             (useHash: true), so the router reads "#topics" as the route
+             "/topics", which matches "**" and redirects to home. The page
+             never scrolls to the topics section.
+    Fix    : Use (click) with scrollIntoView (like scrollToTopicSection),
+             or routerLink="/" fragment="topics" with anchorScrolling on.
+    Status : Pending
+
+[37] Landing page crashes if there is no "Revelation" topic
+    File   : src/app/components/landing/landing.component.html / .ts
+    Problem: <app-slider [subTopics]="revTopic.subTopics"> is rendered
+             whenever loading finishes. If topics.json has no topic whose
+             name contains "Revelation", revTopic is undefined and the
+             page throws. Topic is found by English text in its name.
+    Fix    : Wrap the slider in @if (revTopic), and mark the topic with a
+             flag/id in topics.json instead of matching the name.
+    Status : Pending
+
+[38] "Watch Video" shown even when there is no video (landing page)
+    File   : src/app/components/landing/landing.component.html
+    Problem: The sub-topic accordion always shows "Watch Video", even if
+             youtubeLink is empty (topic-detail page checks this). Opening
+             it shows an empty iframe. The buttons are <span> elements,
+             so they can't be used with the keyboard.
+    Fix    : Add @if (subTopic.youtubeLink) and use <button>.
+    Status : Pending
+
+[39] Sub-topic accordions depend on Bootstrap 5 JS from the CDN
+    File   : src/app/components/landing/landing.component.html
+    Problem: The outer accordion uses ng-bootstrap (ngbAccordion), but the
+             inner one uses data-bs-toggle (Bootstrap 5 JS loaded in
+             index.html). Two accordion systems are mixed. If the CDN script
+             fails or is removed while fixing [19], the inner sections stop
+             opening.
+    Fix    : Use ngbAccordion for the inner list too.
+    Status : Pending
+
+[40] Unused / unlinked style files and imports
+    Files  : src/app/components/modal/modal.component.scss,
+             src/styles.scss, src/app/create-topic/*.scss
+    Problem: modal.component.scss (79 lines) is not in the component's
+             styleUrls, so it is never applied. styles.scss imports the
+             ng-select theme although ng-select is not used.
+             About 26 "!important" rules across component styles, plus many
+             inline style="" attributes (footer, navbar, email-verification).
+    Fix    : Link or delete modal.component.scss, remove the ng-select
+             import, move inline styles into SCSS.
+    Status : Pending
+
+[41] Footer social links open in the same tab
+    File   : src/app/shared/footer/footer.component.html
+    Problem: LinkedIn/Twitter/YouTube/Facebook/Instagram links have no
+             target="_blank" rel="noopener", so users leave the site.
+             The "Twitter" link and icon are outdated (now X).
+    Fix    : Add target="_blank" rel="noopener noreferrer".
+    Status : Pending
+
+[42] Cannot build on this computer: Node.js version
+    Files  : .nvmrc (22.22.3), package.json (Angular 22)
+    Problem: Angular CLI 22 needs Node 22.22.3+. The installed versions
+             are only 8, 14, 16 and 18 (active: 16.20.2), so
+             "npm start" / "ng build" fail with a version error. Compile
+             errors could not be checked during this review.
+    Fix    : nvm install 22.22.3 && nvm use 22.22.3, then run "ng build"
+             and add any new errors to this list.
+    Status : Pending
+
+[43] Study part descriptions are copy-pasted
+    File   : src/assets/json/topics.json (Romans)
+    Problem: All 17 Romans parts repeat the study's own description, and
+             part 15 has the Song of Solomon description by mistake.
+             Parts 9 and 10 have no notes PDF. Likely the same in other
+             studies.
+    Fix    : Write a short summary for each part; fix part 15.
+    Status : Pending
+
+=====================================================================
+ Total: 43 issues   |   Pending: 43   |   Done: 0
+=====================================================================

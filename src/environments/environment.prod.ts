@@ -5,6 +5,10 @@ export const SharedEnvironment = {
   // apiUrl: "https://spiritualtruthstudybackend.herokuapp.com/api/v1/",
   apiUrl: "/assets",
 
+  // Deployed tamilbiblestudybackend, ending in "/api/v1/". Empty = use
+  // assets/json/topics.json only, with the admin portal switched off.
+  backendUrl: "",
+
   // apiUrl: 'https://test1.upskill.researcher.life/api/',
   // stripeKey: 'pk_test_gsV0xMz9R860Xa8AiOpGjWBg00pj8zeQQf',
   // JWT_TOKEN: '_id_test1',

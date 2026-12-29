@@ -1,179 +1,145 @@
 import {
+  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  ElementRef,
+  DestroyRef,
   OnInit,
-  ViewChild,
-  ChangeDetectionStrategy
+  inject,
 } from "@angular/core";
-import { ToastService } from "../../shared/toast/toast.service";
-import { DomSanitizer } from "@angular/platform-browser";
-import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
-import { NgbdModalContent } from "app/components/modal/modal.component";
+import { HttpClient } from "@angular/common/http";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { SharedEnvironment } from "environments/environment";
 import { TopicService } from "app/services/topic-service/topic.service";
-import { DownloadService } from "app/services/download-service/download.service";
-import { NgxUiLoaderService } from "ngx-ui-loader";
+import { Study, StudyPart, toStudy } from "app/services/topic-service/study.model";
+import { partImages } from "app/services/topic-service/topic-images";
+import { ProgressService } from "app/services/progress-service/progress.service";
+import { LanguageService } from "app/shared/language/language.service";
+import { ToastService } from "app/shared/toast/toast.service";
+import { useFallbackImage } from "app/shared/image-fallback";
+
 @Component({
-    selector: "app-landing",
-    templateUrl: "./landing.component.html",
-    styleUrls: ["./landing.component.scss"],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: "app-landing",
+  templateUrl: "./landing.component.html",
+  styleUrls: ["./landing.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class LandingComponent implements OnInit {
-  topicsList;
-  isLoading = true;
-  selectedTopic;
-  revTopic;
-  name = "Angular";
-  @ViewChild("videoPlayer", { static: false }) videoplayer: ElementRef;
-  isPlay = false;
+  readonly useFallbackImage = useFallbackImage;
 
-  featuredTopic;
-  featuredSaved = false;
-  savedTopicIds = new Set<string>();
+  state: "loading" | "ready" | "error" = "loading";
+  studies: Study[] = [];
+  /** "This week": the newest study that is not the Revelation video series. */
+  featured: Study | null = null;
+  /** The Revelation video series; topics can come from the database, so it may be missing. */
+  revelation: Study | null = null;
 
-  readonly tileColors = [
-    "#C2410C",
-    "#6D28D9",
-    "#0E7C6B",
-    "#BE185D",
-    "#B45309",
-    "#1D4ED8",
-    "#A21CAF",
-    "#047857",
-  ];
+  email = "";
+  subscribing = false;
 
-  // Demo-only stats — the backend has no reading-progress tracking yet.
-  readonly demoCompletedCount = 3;
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private topicService: TopicService,
-    private downloadService: DownloadService,
+    private http: HttpClient,
+    private toast: ToastService,
     private cd: ChangeDetectorRef,
-    public sanitizer: DomSanitizer,
-    private modalService: NgbModal,
-    private toastr: ToastService,
-    private ngxLoaderService: NgxUiLoaderService
+    public progress: ProgressService,
+    public i18n: LanguageService
   ) {}
+
   ngOnInit() {
-    let imgList = [
-      "../../../assets/img/topics/topic12/GospelOfJohn.jpg",
-      "../../../assets/img/topics/topic11/Romans.jpg",
-      "../../../assets/img/topics/topic10/SongsOfSolomon.jpg",
-      "../../../assets/img/topics/topic9/Tribes.jpg",
-      "../../../assets/img/topics/topic8/Trespass Offering.jpg",
-      "../../../assets/img/topics/topic7/Sin Offering.jpg",
-      "../../../assets/img/topics/topic6/Peace Offering.jpg",
-      "../../../assets/img/topics/topic5/Grain Offering 01.jpg",
-      "../../../assets/img/topics/topic4/Offering.jpg",
-      "../../../assets/img/topics/topic3/Dress Of Priest.jpg",
-      "../../../assets/img/topics/topic2/Ark Of Covenant.jpg",
+    this.topicService
+      .getTopics()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (topics: any[]) => {
+          this.studies = (topics || []).map(toStudy);
+          this.revelation = this.studies.find((s) => /revelation/i.test(s.en)) || null;
+          if (this.revelation) {
+            const images = partImages(this.revelation.raw);
+            this.revelation.parts.forEach((p, i) => (p.img = images[i]));
+          }
+          this.featured = this.studies.find((s) => s !== this.revelation) || this.studies[0] || null;
+          this.state = "ready";
+          this.cd.markForCheck();
+        },
+        error: () => {
+          this.state = "error";
+          this.cd.markForCheck();
+        },
+      });
+  }
 
-      "../../../assets/img/topics/topic1/Tabernacle.jpg",
-    ];
-    this.topicService.getTopics().subscribe(
-      (res: any) => {
-        this.topicsList = res.filter((ele: any) => {
-          if (ele.name.includes("Revelation")) this.revTopic = ele;
-          return !ele.name.includes("Revelation");
-        });
-        // console.log("dddddddddd", this.revTopic);
+  /** The study the visitor opened last, if any. */
+  get continueStudy(): Study | null {
+    if (!this.progress.hasStarted) return null;
+    return this.studies.find((s) => s.id === this.progress.lastTopicId) || null;
+  }
 
-        this.topicsList.forEach((topic, i) => {
-          topic.img = imgList[i];
-        });
+  watched(study: Study): number {
+    return this.progress.completedPartCount(study.raw);
+  }
 
-        this.featuredTopic = this.topicsList[0];
-        this.isLoading = false;
+  percent(study: Study): number {
+    return study.parts.length ? Math.round((this.watched(study) / study.parts.length) * 100) : 0;
+  }
+
+  /** First part not yet watched (or the last part when all are). */
+  resumePart(study: Study): number {
+    const next = study.parts.find((p) => !this.progress.isPartCompleted(p.id));
+    return next ? next.n : study.parts.length;
+  }
+
+  revelationParts(): StudyPart[] {
+    return this.revelation ? this.revelation.parts.slice(0, 6) : [];
+  }
+
+  thumbFallback(part: StudyPart): string {
+    return part.videoId ? `https://www.youtube.com/embed/${part.videoId}` : "";
+  }
+
+  /** Short intro for the hero; descriptions are written in Tamil. */
+  intro(study: Study): string {
+    const text = study.description.trim();
+    return text.length > 240 ? text.slice(0, 240).trimEnd() + "…" : text;
+  }
+
+  isSaved(study: Study): boolean {
+    return this.progress.isTopicSaved(study.id);
+  }
+
+  toggleSaved(study: Study) {
+    this.progress.toggleTopicSaved(study.id);
+  }
+
+  subscribe(event: Event) {
+    event.preventDefault();
+    const email = this.email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.toast.error("Please enter a valid email address.");
+      return;
+    }
+    const backend = (SharedEnvironment as any).backendUrl;
+    if (!backend) {
+      // No backend is configured for this site yet (see CODE_ISSUES.txt #2).
+      this.toast.info("Email updates are not available yet. Please follow us on YouTube for new studies.");
+      return;
+    }
+    this.subscribing = true;
+    this.http.post<any>(`${backend}subscriber/subscribeUser`, { email }).subscribe({
+      next: (res) => {
+        this.subscribing = false;
+        this.email = "";
+        if (res?.message === "Email Already Subscribed") this.toast.info("This email is already subscribed.");
+        else this.toast.success("Please check your inbox to confirm your email.", "Subscribed");
         this.cd.markForCheck();
       },
-      (err) => {
-        console.log("err", err);
-      }
-    );
-  }
-  watchVideo(subTopic) {
-    console.log("url", "subTopic", subTopic.youtubeLink);
-
-    console.log("subTopic", subTopic);
-    const modalRef = this.modalService.open(NgbdModalContent, {
-      windowClass: "modal-holder",
-      centered: true,
-      backdrop: true,
-      keyboard: false,
-      size: "lg",
+      error: () => {
+        this.subscribing = false;
+        this.toast.error("Sorry, we could not subscribe you right now. Please try again later.");
+        this.cd.markForCheck();
+      },
     });
-    modalRef.componentInstance.subTopic = subTopic;
-    this.selectedTopic = subTopic;
-  }
-  downloadNotes(subTopic, url) {
-    // this.ngxLoaderService.start(subTopic._id);
-    window.open(url, "_blank");
-    // this.downloadService.downloadPdf(url).subscribe(
-    //   (res) => {
-    //     this.ngxLoaderService.stop(subTopic._id);
-
-    //     this.toastr.info("Please check pdf inside your downloads", "Success", {
-    //       timeOut: 3000,
-    //     });
-    //     let blob = new Blob([res]);
-    //     const url = window.URL.createObjectURL(blob);
-    //     const link = document.createElement("a");
-    //     link.href = url;
-    //     link.setAttribute("download", subTopic.name + ".pdf");
-    //     document.body.appendChild(link);
-    //     link.click();
-    //   },
-    //   (err) => {
-    //     this.ngxLoaderService.stop(subTopic._id);
-
-    //     this.toastr.error("Error While downloading pdf!!!", "Error"),
-    //       {
-    //         timeOut: 3000,
-    //       };
-    //   }
-    // );
-  }
-  openLink(url) {
-    window.open(url, "_blank");
-  }
-  navigateTo(topic) {
-    console.log("topic", topic, topic._id);
-
-    const el = document.getElementById(topic._id);
-    if (el) {
-      el.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-        inline: "nearest",
-      });
-      document.getElementById(topic._id).click();
-    }
-  }
-
-  handleEvent(t) {
-    t.isClicked = true;
-  }
-
-  toggleFeaturedSave() {
-    this.featuredSaved = !this.featuredSaved;
-  }
-
-  isTopicSaved(topic): boolean {
-    return this.savedTopicIds.has(topic._id);
-  }
-
-  toggleSaveTopic(topic, event: Event) {
-    event.stopPropagation();
-    if (this.savedTopicIds.has(topic._id)) {
-      this.savedTopicIds.delete(topic._id);
-    } else {
-      this.savedTopicIds.add(topic._id);
-    }
-  }
-
-  tileColor(index: number): string {
-    return this.tileColors[index % this.tileColors.length];
   }
 }

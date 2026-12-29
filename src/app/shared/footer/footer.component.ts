@@ -1,42 +1,22 @@
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
-import { NavigationEnd, Router } from "@angular/router";
-import { filter } from "rxjs/operators";
+import { Component, ChangeDetectionStrategy } from "@angular/core";
+import { LanguageService } from "../language/language.service";
 
 @Component({
-    selector: "app-footer",
-    templateUrl: "./footer.component.html",
-    styleUrls: ["./footer.component.scss"],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: "app-footer",
+  templateUrl: "./footer.component.html",
+  styleUrls: ["./footer.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
-export class FooterComponent implements OnInit {
-  test: Date = new Date();
-  mybutton;
-  constructor(private router: Router) {
-    this.router.events.subscribe((event: any) => {
-      if (event instanceof NavigationEnd) {
-        console.log("this.router.url", this.router.url);
-      }
-    });
-  }
+export class FooterComponent {
+  readonly year = new Date().getFullYear();
 
-  ngOnInit() {
-    this.mybutton = document.getElementById("back-to-top");
-    window.onscroll = () => {
-      this.scrollFunction();
-    };
-  } //Get the button
+  readonly social = [
+    { label: "YouTube", href: "https://www.youtube.com/channel/UCnWZFuvkxsYQnedCvN4MzxA", icon: "fa-youtube-play" },
+    { label: "WhatsApp", href: "https://wa.me/919022344136", icon: "fa-whatsapp" },
+    { label: "Instagram", href: "https://www.instagram.com/spiritualtruthbs/", icon: "fa-instagram" },
+    { label: "Facebook", href: "https://www.facebook.com/Spiritual-Truth-Bible-Study-108452248128739", icon: "fa-facebook" },
+  ];
 
-  // When the user scrolls down 20px from the top of the document, show the button
-
-  scrollFunction() {
-    if (
-      document.body.scrollTop > 20 ||
-      document.documentElement.scrollTop > 20
-    ) {
-      this.mybutton.style.display = "block";
-    } else {
-      this.mybutton.style.display = "none";
-    }
-  }
+  constructor(public i18n: LanguageService) {}
 }

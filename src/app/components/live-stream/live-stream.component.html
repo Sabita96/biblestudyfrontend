@@ -1,0 +1,38 @@
+@if (live) {
+  <section class="live-section" [class.live-section--page]="fullPage" id="live-section">
+    <div class="live-section__inner">
+      <div class="live-section__head">
+        <span class="live-badge"><span class="live-dot" aria-hidden="true"></span>Live</span>
+        <h2 class="live-section__title">{{ live.title }}</h2>
+      </div>
+      <div class="live-player">
+        <iframe
+          [src]="embedUrl"
+          title="{{ live.title }} - YouTube live stream"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowfullscreen
+        ></iframe>
+      </div>
+      <p class="live-section__note">
+        The video starts automatically when the stream begins. Tap the
+        speaker icon to turn on sound.
+        <a [href]="'https://www.youtube.com/watch?v=' + live.videoId" target="_blank" rel="noopener noreferrer">
+          Watch on YouTube
+        </a>
+      </p>
+    </div>
+  </section>
+} @else if (fullPage && loaded) {
+  <section class="live-section live-section--page">
+    <div class="live-section__inner live-empty">
+      <h2 class="live-section__title">No live stream right now</h2>
+      <p class="live-section__note">
+        Please check back at the next scheduled time, or watch past studies on
+        our YouTube channel.
+      </p>
+      <a class="live-empty__btn" [href]="channelUrl" target="_blank" rel="noopener noreferrer">
+        Open YouTube Channel
+      </a>
+    </div>
+  </section>
+}

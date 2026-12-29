@@ -91,7 +91,8 @@ export class AppComponent implements OnInit {
           console.log("this.isHome", this.isHome);
         } else this.isHome = false;
 
-        if (event.url.includes("/verifyEmail")) this.userView = false;
+        if (event.url.includes("/verifyEmail") || event.url.startsWith("/admin"))
+          this.userView = false;
         else this.userView = true;
 
         // if (routerUrl.includes("spiritual-thoughts")) {
